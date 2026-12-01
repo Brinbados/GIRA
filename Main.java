@@ -20,9 +20,9 @@ public class Main{
     private static final String ADD_TXT = "Station %s now has bike %s in one of its docking stations.\n";
 
     private static final String STATION_NOT_FOUND_TXT = "Station %s not found.\n";
-    private static final String NO_AVAILABLE_DOCKS_TXT = "Station %s does not have available docks.\n";
+    private static final String STATION_FULL_TXT = "Station %s does not have available docks.\n";
 
-    private static final String REGISTER_TXT = "User %s successfully registered with balance %d euros.\n";
+    private static final String REGISTER_TXT = "User %s successfully registered with balance %.2f euros.\n";
 
     private static final String PICKUP_TXT = "Bike %s unlocked.\n";
     private static final String USER_NOT_FOUND_TXT = "User %s not registered.\n";
@@ -51,29 +51,55 @@ public class Main{
     private static final String EXIT_TXT = "Application exited.\n";
     private static final String INVALID_CMD = "Invalid command.";
 
-
+    private static final SystemGIRA gira = new SystemGIRA();
 
     private static void procInstall(Scanner in){
         String name = in.next();
         int capacity = in.nextInt();// tenho q por um nextline aqui pq o moonshark e retardado??
-        SystemGIRA.addStation(name, capacity);
-        System.out.printf(INSTALL_TXT, name, capacity);
+        in.nextLine();
+        //tenho q fazer uma condicao casso seje null o nome?
+        if (capacity <= 0)//tem problema de ter isso aqui??, tenho q criar uma const pra 0
+            System.out.printf(UNDEFINED_CAPACITY_TXT, name, capacity);
+        else if (gira.hasStation(name))
+            System.out.printf(REPEAT_STATION_TXT, name);
+        else {
+            gira.addStation(name, capacity);
+            System.out.printf(INSTALL_TXT, name, capacity);
+        }
 
     }
 
     private static void procAdd(Scanner in){
         String bikeId = in.next();
         String stationName = in.next();
+        in.nextLine();//n sei se e preciso
 
-        System.out.printf(ADD_TXT, stationName, bikeId);
+        Station station = gira.getStation(stationName);
 
+        if(station == null)
+            System.out.printf(STATION_NOT_FOUND_TXT, stationName);
+        else if(gira.hasBike(bikeId))
+            System.out.printf(REPEAT_BIKE_TXT, bikeId);
+        else if(station.isStationFull())
+            System.out.printf(STATION_FULL_TXT, stationName);
+        else {
+            gira.addBike(bikeId, station);
+            System.out.printf(ADD_TXT, stationName, bikeId);
+        }
     }
 
     private static void procRegister(Scanner in){
         String userName = in.next();
-        int funds = in.nextInt();
+        double funds = in.nextDouble();// posso modificar logo aqui a cena dos negativo?
+        in.nextLine();
 
-        System.out.printf(REGISTER_TXT, userName, funds);
+        if(gira.hasUser(userName))
+            System.out.printf(REPEAT_USER_TXT, userName);
+        else {
+            gira.addUser(userName, funds);
+            User user = gira.getUser(userName);
+            System.out.printf(REGISTER_TXT, userName, user.getFunds());
+        }
     }
 
     private static void procPickup(Scanner in){
@@ -136,7 +162,6 @@ public class Main{
 
     public static void main(String[] args){
         Scanner input = new Scanner(System.in);
-        SystemGIRA GIRA = new SystemGIRA();
         executeCommands(input);
         input.close();
 

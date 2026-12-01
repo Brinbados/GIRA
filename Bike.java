@@ -11,5 +11,16 @@ public class Bike {
         parkedStation = station;
     }
 
+   public int getBattery(){
+        return battery;
+   }
+
+   public String getBikeId(){
+        return bikeId;
+   }
+
+   public String getParkedStation(){
+        return parkedStation;
+   }
 
 }
