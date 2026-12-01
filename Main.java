@@ -20,15 +20,15 @@ public class Main{
     private static final String ADD_TXT = "Station %s now has bike %s in one of its docking stations.\n";
 
     private static final String STATION_NOT_FOUND_TXT = "Station %s not found.\n";
-    private static final String STATION_FULL_TXT = "Station %s does not have available docks.\n";
+    private static final String NO_AVAILABLE_DOCKS_TXT = "Station %s does not have available docks.\n";
 
     private static final String REGISTER_TXT = "User %s successfully registered with balance %.2f euros.\n";
 
     private static final String PICKUP_TXT = "Bike %s unlocked.\n";
     private static final String USER_NOT_FOUND_TXT = "User %s not registered.\n";
     private static final String USER_ALREADY_RIDING_TXT = "User %s already riding.\n";
-    private static final String INSUFFICIENT_FUNDS_TXT = "Insufficient funds.\n";
-    private static final String UNAVAILABLE_BIKE_TXT = "No bike available.\n";
+    private static final String INSUFFICIENT_FUNDS_TXT = "Insufficient funds.";
+    private static final String UNAVAILABLE_BIKE_TXT = "No bike available.";
 
     private static final String RETURN_TXT = "Bike returned. Cost: %d euros.\n";
     private static final String USER_NOT_RIDING_TXT = "User %s is not riding.\n";
@@ -81,7 +81,7 @@ public class Main{
         else if(gira.hasBike(bikeId))
             System.out.printf(REPEAT_BIKE_TXT, bikeId);
         else if(station.isStationFull())
-            System.out.printf(STATION_FULL_TXT, stationName);
+            System.out.printf(NO_AVAILABLE_DOCKS_TXT, stationName);
         else {
             gira.addBike(bikeId, station);
             System.out.printf(ADD_TXT, stationName, bikeId);
@@ -106,9 +106,27 @@ public class Main{
         String userName = in.next();
         String stationName = in.next();
         int instantMin = in.nextInt();
+        in.nextLine();
 
+        Station station = gira.getStation(stationName);
+        User user = gira.getUser(userName);
 
-        System.out.printf(PICKUP_TXT,0); //placeholder
+        if(station == null)
+            System.out.printf(STATION_NOT_FOUND_TXT, stationName);
+        else if(user == null)
+            System.out.printf(USER_NOT_FOUND_TXT, userName);
+        else if(user.getIsRiding())
+            System.out.printf(USER_ALREADY_RIDING_TXT, userName);
+        else if(user.getFunds() < 1)
+            System.out.println(INSUFFICIENT_FUNDS_TXT);
+        else if(station.getNumOfBikes() == 0)
+            System.out.println(UNAVAILABLE_BIKE_TXT);
+        else{
+            Bike juiciest = gira.fullestBike(station, user);
+            juiciest.setLeftInstant(instantMin);
+            user.userBike(juiciest, instantMin);//mudar pro system
+            System.out.printf(PICKUP_TXT,juiciest.getBikeId());
+        }
     }
 
     private static void procReturn(Scanner in){
@@ -122,9 +140,20 @@ public class Main{
     private static void procStation(Scanner in){
         String stationName = in.next();
         int instantMin = in.nextInt();
-
-        System.out.printf(STATION_TXT, stationName, 0, 1);
-        System.out.printf(DOCKED_BIKES_TXT,"yo", 0);//placeholder
+        in.nextLine();
+        Station station = gira.getStation(stationName);
+        if(station == null)
+            System.out.printf(STATION_NOT_FOUND_TXT, stationName);
+        else if(station.getNumOfBikes() == 0)
+            System.out.printf(NO_BIKES_TXT, stationName);
+        else {
+            // n sei se tem problema pedir a classe station no main
+            System.out.printf(STATION_TXT, stationName, station.getNumOfBikes(), station.getCapacity());
+            for (int i = 0; i < station.getNumOfBikes(); i++) {
+                Bike bike = station.getBike(i);
+                System.out.printf(DOCKED_BIKES_TXT, bike.getBikeId(), bike.getBattery());
+            }
+        }
 
     }
 

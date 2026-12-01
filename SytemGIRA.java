@@ -70,6 +70,26 @@ public class SystemGIRA {
         return null;
     }
 
+    public Bike fullestBike(Station station, User user){
+        BikeIterator it = new BikeIterator(station.getBikes(), station.getNumOfBikes());
+        user.setIsRiding(true);
+        Bike fullest = it.next();
+        while (it.hasNext()){
+            Bike nextOne = it.next();
+
+            if(it.hasNext() && fullest.getBattery() < nextOne.getBattery() )
+                fullest = nextOne;
+            else if(fullest.getBattery() == nextOne.getBattery()){
+                // se o primeiro string for alfabeticamente antes return um valor negativo
+                 if(fullest.getBikeId().compareToIgnoreCase(nextOne.getBikeId()) < 0)
+                    return fullest;
+                else
+                    return it.next();
+            }
+        }
+        return fullest;
+    }
+
     public boolean hasStation(String name){
         return getStation(name) != null;
     }
@@ -77,7 +97,8 @@ public class SystemGIRA {
     public boolean hasBike(String bikeId){
         BikeIterator it = bikeIterator();   // percorre o vetor global
         while (it.hasNext())
-            if (it.next().getBikeId().equals(bikeId))
+            if (it.next().getBikeId().equalsIgnoreCase(bikeId))//posso usar isso?? E é para
+                                                                // todo bikeId ser completamente differnte
                 return true;
         return false;
     }
@@ -107,8 +128,6 @@ public class SystemGIRA {
         }
         users = tmp;
     }
-
-
 
     private boolean isFull(Object[] vector, int size){
         return vector.length == size;

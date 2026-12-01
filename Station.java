@@ -18,12 +18,24 @@ public class Station {
 
     }
 
+    public Bike[] getBikes(){
+        return bikes;
+    }
+
+    public Bike getBike(int pos){
+        return bikes[pos];
+    }
+
     public String getStationName(){
         return name;
     }
 
     public int getCapacity(){
         return capacity;
+    }
+
+    public int getNumOfBikes(){
+        return numOfBikes;
     }
 
     public boolean isStationFull(){
