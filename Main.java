@@ -30,7 +30,7 @@ public class Main{
     private static final String INSUFFICIENT_FUNDS_TXT = "Insufficient funds.";
     private static final String UNAVAILABLE_BIKE_TXT = "No bike available.";
 
-    private static final String RETURN_TXT = "Bike returned. Cost: %d euros.\n";
+    private static final String RETURN_TXT = "Bike returned. Cost: %.2f euros.\n";
     private static final String USER_NOT_RIDING_TXT = "User %s is not riding.\n";
     private static final String FULL_STATION_TXT = "Station %s is full.\n";
 
@@ -38,11 +38,11 @@ public class Main{
     private static final String DOCKED_BIKES_TXT = "%s, %d%%.\n";
     private static final String NO_BIKES_TXT = "Station %s has no bikes.\n";
 
-    private static final String PAY_TXT = "%s has a balance of %d euros.\n";
-    private static final String INVALID_AMOUNT_TXT = "Invalid amount %d euros.\n";
+    private static final String PAY_TXT = "%s has a balance of %.2f euros.\n";
+    private static final String INVALID_AMOUNT_TXT = "Invalid amount %.2f euros.\n";
 
     private static final String TOP_TXT = "%s, %d, %d minutes.\n";
-    private static final String NO_TRIPS_TXT = "No trips registered.\n";
+    private static final String NO_TRIPS_TXT = "No trips registered.";
 
     private static final String REPEAT_STATION_TXT = "Station %s already exists.\n";
     private static final String REPEAT_BIKE_TXT = "Bike %s already exists.\n";
@@ -50,6 +50,8 @@ public class Main{
 
     private static final String EXIT_TXT = "Application exited.\n";
     private static final String INVALID_CMD = "Invalid command.";
+
+    private static final int COST_PER_CHUNK = 1;
 
     private static final SystemGIRA gira = new SystemGIRA();
 
@@ -110,31 +112,48 @@ public class Main{
 
         Station station = gira.getStation(stationName);
         User user = gira.getUser(userName);
-
-        if(station == null)
-            System.out.printf(STATION_NOT_FOUND_TXT, stationName);
-        else if(user == null)
+        //se ele for a uma estacao com bikes com 0% de bateria?
+        if(user == null)
             System.out.printf(USER_NOT_FOUND_TXT, userName);
+        else if(station == null)
+            System.out.printf(STATION_NOT_FOUND_TXT, stationName);
         else if(user.getIsRiding())
             System.out.printf(USER_ALREADY_RIDING_TXT, userName);
-        else if(user.getFunds() < 1)
+        else if(user.getFunds() < COST_PER_CHUNK)
             System.out.println(INSUFFICIENT_FUNDS_TXT);
-        else if(station.getNumOfBikes() == 0)
+        else if(station.getNumOfBikes() == 0 || gira.bikeWithEnoughBattery(station, user))//numero magico?
             System.out.println(UNAVAILABLE_BIKE_TXT);
         else{
             Bike juiciest = gira.fullestBike(station, user);
-            juiciest.setLeftInstant(instantMin);
-            user.userBike(juiciest, instantMin);//mudar pro system
-            System.out.printf(PICKUP_TXT,juiciest.getBikeId());
+            gira.removeBike(station, juiciest);
+            gira.setUser(juiciest, user, instantMin);
+            gira.bikeBatteryCharged(juiciest, instantMin);
+            System.out.printf(PICKUP_TXT, juiciest.getBikeId());
         }
     }
 
     private static void procReturn(Scanner in){
         String userName = in.next();
         String stationName = in.next();
-        int instantMin = in.nextInt();
+        int endTime = in.nextInt();
+        in.nextLine();
+        User user = gira.getUser(userName);
+        Station station = gira.getStation(stationName);
 
-        System.out.printf(RETURN_TXT,0);//placeholder
+        if(user == null)
+            System.out.printf(USER_NOT_FOUND_TXT, userName);
+        else if(station == null)
+            System.out.printf(STATION_NOT_FOUND_TXT, stationName);
+        else if(!user.getIsRiding())
+            System.out.printf(USER_NOT_RIDING_TXT, userName);
+        else if(station.isStationFull())
+            System.out.printf(FULL_STATION_TXT, stationName);
+        else{
+            // n acho q tenho q tirar a bike do user como ela muda dps quando ele for levantar outra
+            gira.reAddBike(user.getUserBike(), station);
+            gira.bikeBatteryUsed(user, endTime);
+            System.out.printf(RETURN_TXT,gira.payAmount(user, endTime));
+        }
     }
 
     private static void procStation(Scanner in){
@@ -147,10 +166,12 @@ public class Main{
         else if(station.getNumOfBikes() == 0)
             System.out.printf(NO_BIKES_TXT, stationName);
         else {
+
             // n sei se tem problema pedir a classe station no main
             System.out.printf(STATION_TXT, stationName, station.getNumOfBikes(), station.getCapacity());
             for (int i = 0; i < station.getNumOfBikes(); i++) {
                 Bike bike = station.getBike(i);
+                gira.bikeBatteryCharged(bike, instantMin);
                 System.out.printf(DOCKED_BIKES_TXT, bike.getBikeId(), bike.getBattery());
             }
         }
@@ -159,14 +180,30 @@ public class Main{
 
     private static void procPay(Scanner in){
         String userName = in.next();
-        int amount = in.nextInt();
-
-        System.out.printf(PAY_TXT, userName, 0);//placeholder
-
+        double amount = in.nextDouble();
+        in.nextLine();
+        User user = gira.getUser(userName);
+        if(user == null)
+            System.out.printf(USER_NOT_FOUND_TXT, userName);
+        else if(amount < 0)
+            System.out.printf(INVALID_AMOUNT_TXT, amount);
+        else{
+            gira.addFunds(user, amount);
+            System.out.printf(PAY_TXT, userName, user.getFunds());
+        }
     }
 
     private static void procTop(){
-        System.out.printf(TOP_TXT, "yo", 0, 0);//placeholder
+        if(!gira.hasTripsOccurred())
+            System.out.println(NO_TRIPS_TXT);//movimento ilegal??
+        else{
+            gira.userMostTrips();
+            UserIterator it = gira.mostTripsIterator();
+            while (it.hasNext()){
+                User user = it.next();
+                System.out.printf(TOP_TXT, user.getUserName(), user.getNumOfTrips(), user.getTotalTimeTravel());
+            }
+        }
     }
 
     private static void executeCommands(Scanner in){
@@ -186,16 +223,11 @@ public class Main{
                 default           -> System.out.println(INVALID_CMD);
             }
         } while(!option.equals(EXIT_CMD));
-
     }
 
-    public static void main(String[] args){
+    public static void main(){
         Scanner input = new Scanner(System.in);
         executeCommands(input);
         input.close();
-
-
     }
-
-
 }

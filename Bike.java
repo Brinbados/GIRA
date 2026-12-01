@@ -1,6 +1,6 @@
 public class Bike {
     private int battery;
-    private int leftInstant;
+    private int parkedInstant;
     private String bikeId;
     private String parkedStation;
 
@@ -10,8 +10,23 @@ public class Bike {
         parkedStation = station;
     }
 
-    public void setLeftInstant(int instant){
-        leftInstant = instant;
+    public void setParkedInstant(int instant){
+        parkedInstant = instant;
+    }
+
+    public void setBattery(int battery){
+        this.battery = battery;
+    }
+
+    public int compareTo(Bike other){
+        int result = battery - other.getBattery();
+        if(result != 0) return result;
+        else
+            return other.getBikeId().compareToIgnoreCase(bikeId);
+    }
+
+    public int getParkedInstant(){
+        return parkedInstant;
     }
 
    public int getBattery(){

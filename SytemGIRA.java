@@ -1,21 +1,33 @@
 public class SystemGIRA {
     private static final int DEFAULT_CAPACITY = 10;
     private static final int GROW_FACTOR = 2;
+    private static final int MINIMUM_BATTERY_REQUIREMENT = 20;
+    private static final int TIME_TILL_BATTERY_LOSS = 5;
+    private static final int PAY_CHUNKS = 45;
+    private static final double COST_PER_CHUNK = 1;
+    private static final double CENTS_TO_EUROS = 100;
+
 
     private Station[] stations;
     private int numOfStations;
     private Bike[] bikes;
     private int numOfBikes;
     private User[] users;
+    private User[] mostTrips;
     private int numOfUsers;
+    private int numOfMostTrips;
+    public int totalNumOfTrips;
 
     public SystemGIRA(){
         numOfStations = 0;
         numOfBikes = 0;
         numOfUsers = 0;
+        numOfMostTrips = 0;
+        totalNumOfTrips = 0;
         stations = new Station[DEFAULT_CAPACITY];
         bikes = new Bike[DEFAULT_CAPACITY];
         users = new User[DEFAULT_CAPACITY];
+        mostTrips = new User[DEFAULT_CAPACITY];
     }
 
     //cria um novo iterator toda vez q precisa
@@ -25,10 +37,14 @@ public class SystemGIRA {
 
     public BikeIterator bikeIterator() {
         return new BikeIterator(bikes, numOfBikes);
-    }
+    }// fazer um pro global e outro
 
     public UserIterator userIterator() {
         return new UserIterator(users, numOfUsers);
+    }
+
+    public UserIterator mostTripsIterator() {
+        return new UserIterator(mostTrips, numOfMostTrips);
     }
 
     public void addStation(String name, int capacity){
@@ -50,6 +66,25 @@ public class SystemGIRA {
         users[numOfUsers++] = new User(userName, funds);
     }
 
+    public void addMostTrips(User user){
+        if(isFull(mostTrips, numOfMostTrips))
+            growMostTrips();
+
+        int i = numOfMostTrips - 1;
+
+        while(i >= 0 && user.compareTo(mostTrips[i]) < 0) {
+            mostTrips[i + 1] = mostTrips[i];
+            i--;
+        }
+        mostTrips[i + 1] = user;
+        numOfMostTrips++;
+    }
+
+    public void reAddBike(Bike bike, Station station){
+        station.addBike(bike);
+
+    }
+
     public Station getStation(String name){
         StationIterator it = stationIterator();
         while(it.hasNext()){
@@ -64,7 +99,7 @@ public class SystemGIRA {
         UserIterator it = userIterator();
         while(it.hasNext()){
             User user = it.next();
-            if(user.getUserName().equals(userName))
+            if(user.getUserName().equalsIgnoreCase(userName))
                 return user;
         }
         return null;
@@ -72,22 +107,109 @@ public class SystemGIRA {
 
     public Bike fullestBike(Station station, User user){
         BikeIterator it = new BikeIterator(station.getBikes(), station.getNumOfBikes());
-        user.setIsRiding(true);
         Bike fullest = it.next();
+
         while (it.hasNext()){
             Bike nextOne = it.next();
-
-            if(it.hasNext() && fullest.getBattery() < nextOne.getBattery() )
+            if(fullest.compareTo(nextOne) < 0 )
                 fullest = nextOne;
-            else if(fullest.getBattery() == nextOne.getBattery()){
-                // se o primeiro string for alfabeticamente antes return um valor negativo
-                 if(fullest.getBikeId().compareToIgnoreCase(nextOne.getBikeId()) < 0)
-                    return fullest;
-                else
-                    return it.next();
-            }
         }
         return fullest;
+    }
+
+    public boolean bikeWithEnoughBattery(Station station, User user){
+        return fullestBike(station, user).getBattery() < MINIMUM_BATTERY_REQUIREMENT;
+    }
+
+    public void removeBike(Station station, Bike bike){
+        Bike[] stationBikes = station.getBikes();
+        int numOfBikes = station.getNumOfBikes();
+        BikeIterator it = new BikeIterator(stationBikes, numOfBikes);
+
+        Bike[] tmp = new Bike[station.getCapacity()];
+        int i = 0;
+        while(it.hasNext()){
+            if(!it.next().getBikeId().equals(bike.getBikeId())){
+                tmp[i++] = stationBikes[i];
+            }
+        }
+        station.setBikes(tmp);
+        station.setNumOfBikes(numOfBikes - 1);
+    }
+
+    public void userMostTrips(){
+        int mostTrips = 0;
+        UserIterator it = userIterator();
+        User tripped = it.next();
+        while(it.hasNext()) {
+            User nextOne = it.next();
+            if (tripped.compareTo(nextOne) <= 0)
+                tripped = nextOne;
+        }
+        mostTrips = tripped.getNumOfTrips();
+
+        it = userIterator();
+        while(it.hasNext()) {
+            User user = it.next();
+            if (user.getNumOfTrips() == mostTrips)
+                addMostTrips(user);
+        }
+    }
+
+    public double payAmount(User user, int endTime){
+        int timeUsed = endTime - user.getStartRiding();
+        int fundsNeeded = timeUsed / PAY_CHUNKS;
+        double funds = user.getFunds();
+        user.addTrip();
+        user.setIsRiding(false);
+        totalNumOfTrips++;
+
+        if(timeUsed % PAY_CHUNKS > 0){
+            user.setFunds(funds - fundsNeeded - COST_PER_CHUNK);
+            return fundsNeeded + COST_PER_CHUNK;
+        }
+        else{
+            user.setFunds(funds - fundsNeeded);
+            return fundsNeeded;
+        }
+    }
+
+    public void bikeBatteryUsed(User user, int endTime){
+        Bike usedBike = user.getUserBike();
+        usedBike.setParkedInstant(endTime);
+        // Um bocado redundante as variaveis aqui so q fica bem mais claro n sei se e bom ou mal
+        int timeUsed = endTime - user.getStartRiding();
+        user.addTime(timeUsed);
+        int batteryLoss = timeUsed / TIME_TILL_BATTERY_LOSS;
+        int bikeBattery = usedBike.getBattery();
+        int usedBattery = bikeBattery - batteryLoss;
+        if(usedBattery <= 0)
+            usedBike.setBattery(0);
+        else
+            usedBike.setBattery(usedBattery);
+    }
+
+    public void setUser(Bike bike, User user, int startTime){
+        user.userBike(bike, startTime);
+        user.setIsRiding(true);
+    }
+
+    public void bikeBatteryCharged(Bike bike, int endTime){
+        // Um bocado redundante as variaveis aqui so q fica bem mais claro n sei se e bom ou mal
+        int timeCharging = endTime - bike.getParkedInstant();
+        int bikeBattery = bike.getBattery();
+        int chargedBattery = bikeBattery + timeCharging;
+
+
+        if(chargedBattery >= 100)
+            bike.setBattery(100);
+        else
+            bike.setBattery(chargedBattery);
+    }
+
+    public void addFunds(User user, double amount){
+        double userFunds = user.getFunds();//nescesario por claridade???
+        user.setFunds(userFunds + amount/CENTS_TO_EUROS);
     }
 
     public boolean hasStation(String name){
@@ -105,6 +227,10 @@ public class SystemGIRA {
 
     public boolean hasUser(String userName){
         return getUser(userName) != null;
+    }
+
+    public boolean hasTripsOccurred(){
+        return totalNumOfTrips > 0;
     }
 
     private void growStations(){
@@ -127,6 +253,14 @@ public class SystemGIRA {
             tmp[i] = users[i];
         }
         users = tmp;
+    }
+
+    private void growMostTrips(){
+        User[] tmp = new User[mostTrips.length * GROW_FACTOR];
+        for (int i = 0; i < numOfMostTrips; i++){
+            tmp[i] = mostTrips[i];
+        }
+        mostTrips = tmp;
     }
 
     private boolean isFull(Object[] vector, int size){

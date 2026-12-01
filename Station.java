@@ -26,6 +26,15 @@ public class Station {
         return bikes[pos];
     }
 
+    public void setBikes(Bike[] modBikes){
+        bikes = modBikes;
+
+    }
+
+    public void setNumOfBikes(int numOfBikes){
+        this.numOfBikes = numOfBikes;
+    }
+
     public String getStationName(){
         return name;
     }
