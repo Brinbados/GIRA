@@ -2,12 +2,12 @@ public class Bike {
     private int battery;
     private int parkedInstant;
     private String bikeId;
-    private String parkedStation;
 
-    public Bike(String id, String station){
+
+    public Bike(String id){
         battery = 100;
         bikeId = id;
-        parkedStation = station;
+
     }
 
     public void setParkedInstant(int instant){
@@ -37,8 +37,7 @@ public class Bike {
         return bikeId;
    }
 
-   public String getParkedStation(){
-        return parkedStation;
-   }
-
 }
+
+
+

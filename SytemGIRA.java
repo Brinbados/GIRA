@@ -56,7 +56,7 @@ public class SystemGIRA {
     public void addBike(String bikeId, Station station){
         if(isFull(bikes, numOfBikes))
             growBikes();
-        Bike addedBike = bikes[numOfBikes++] = new Bike(bikeId, station.getStationName());
+        Bike addedBike = bikes[numOfBikes++] = new Bike(bikeId);
         station.addBike(addedBike);
     }
 
@@ -72,7 +72,7 @@ public class SystemGIRA {
 
         int i = numOfMostTrips - 1;
 
-        while(i >= 0 && user.compareTo(mostTrips[i]) < 0) {
+        while(i >= 0 && user.compareTo(mostTrips[i]) > 0) {
             mostTrips[i + 1] = mostTrips[i];
             i--;
         }
@@ -89,7 +89,7 @@ public class SystemGIRA {
         StationIterator it = stationIterator();
         while(it.hasNext()){
             Station station = it.next();
-            if(station.getStationName().equals(name))
+            if(station.getStationName().equalsIgnoreCase(name))
                 return station;
         }
         return null;
@@ -117,7 +117,7 @@ public class SystemGIRA {
         return fullest;
     }
 
-    public boolean bikeWithEnoughBattery(Station station, User user){
+    public boolean hasNotEnoughBattery(Station station, User user){
         return fullestBike(station, user).getBattery() < MINIMUM_BATTERY_REQUIREMENT;
     }
 
@@ -138,7 +138,7 @@ public class SystemGIRA {
     }
 
     public void userMostTrips(){
-        int mostTrips = 0;
+         numOfMostTrips = 0;
         UserIterator it = userIterator();
         User tripped = it.next();
         while(it.hasNext()) {
@@ -146,7 +146,7 @@ public class SystemGIRA {
             if (tripped.compareTo(nextOne) <= 0)
                 tripped = nextOne;
         }
-        mostTrips = tripped.getNumOfTrips();
+        int mostTrips = tripped.getNumOfTrips();
 
         it = userIterator();
         while(it.hasNext()) {
@@ -199,7 +199,7 @@ public class SystemGIRA {
         int timeCharging = endTime - bike.getParkedInstant();
         int bikeBattery = bike.getBattery();
         int chargedBattery = bikeBattery + timeCharging;
-
+        bike.setParkedInstant(endTime);
 
         if(chargedBattery >= 100)
             bike.setBattery(100);

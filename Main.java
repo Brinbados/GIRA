@@ -49,9 +49,10 @@ public class Main{
     private static final String REPEAT_USER_TXT = "User %s already registered.\n";
 
     private static final String EXIT_TXT = "Application exited.\n";
-    private static final String INVALID_CMD = "Invalid command.";
+    private static final String INVALID_CMD = "Invalid command.\n";
 
     private static final int COST_PER_CHUNK = 1;
+    private static final double CENTS_TO_EUROS = 100;
 
     private static final SystemGIRA gira = new SystemGIRA();
 
@@ -121,7 +122,7 @@ public class Main{
             System.out.printf(USER_ALREADY_RIDING_TXT, userName);
         else if(user.getFunds() < COST_PER_CHUNK)
             System.out.println(INSUFFICIENT_FUNDS_TXT);
-        else if(station.getNumOfBikes() == 0 || gira.bikeWithEnoughBattery(station, user))//numero magico?
+        else if(station.getNumOfBikes() == 0 || gira.hasNotEnoughBattery(station, user))//numero magico?
             System.out.println(UNAVAILABLE_BIKE_TXT);
         else{
             Bike juiciest = gira.fullestBike(station, user);
@@ -186,7 +187,7 @@ public class Main{
         if(user == null)
             System.out.printf(USER_NOT_FOUND_TXT, userName);
         else if(amount < 0)
-            System.out.printf(INVALID_AMOUNT_TXT, amount);
+            System.out.printf(INVALID_AMOUNT_TXT, amount/CENTS_TO_EUROS);
         else{
             gira.addFunds(user, amount);
             System.out.printf(PAY_TXT, userName, user.getFunds());
@@ -219,13 +220,13 @@ public class Main{
                 case STATION_CMD  -> procStation(in);
                 case PAY_CMD      -> procPay(in);
                 case TOP_CMD      -> procTop();
-                case EXIT_CMD     -> System.out.println(EXIT_TXT);
-                default           -> System.out.println(INVALID_CMD);
+                case EXIT_CMD     -> System.out.printf(EXIT_TXT);
+                default           -> System.out.printf(INVALID_CMD);
             }
         } while(!option.equals(EXIT_CMD));
     }
 
-    public static void main(){
+    public static void main(String[] args){
         Scanner input = new Scanner(System.in);
         executeCommands(input);
         input.close();
